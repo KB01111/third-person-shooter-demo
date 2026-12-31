@@ -2,6 +2,31 @@
 
 Third person shooter demo made using [Godot Engine](https://godotengine.org).
 
+## Starfall expeditions
+
+Select **Starfall / Explore** for a solo expedition. Clear five sentries on foot
+and fly the skiff across continuously generated terrain. **Arena** and **Play Online**
+use the original map.
+
+- Press **E** near the skiff to board. Fly with **WASD**, steer with the mouse,
+  and use **Space** and **Ctrl** to climb and descend.
+- Fly through the illuminated rings for a 2.5-second boost. Press **E** over
+  a flat clearing to land. Collect the cell beneath each ring on foot.
+  Each of the first eight cells adds 5% of the original cruise speed.
+- Terrain streams around the pilot. Collected cells stay collected when you
+  return to a location during the same expedition. Press **N** in flight to
+  generate the next world. Leaving resets the encounter and upgrades.
+- Use **Esc** to return to the menu. To revisit terrain from a particular
+  seed, launch with `godot -- --seed=42000` and select Starfall.
+
+After importing the project, run the gameplay, grip and streaming checks.
+
+```sh
+godot --headless --fixed-fps 60 --script starfall/smoke.gd -- --seed=42000
+godot --headless --fixed-fps 60 --script starfall/grip_test.gd -- --seed=42000
+godot --headless --fixed-fps 60 --script starfall/stream_test.gd -- --seed=42000
+```
+
 Check out this demo on the asset library: https://godotengine.org/asset-library/asset/678
 
 ![Screenshot of TPS demo](screenshots/screenshot.webp)

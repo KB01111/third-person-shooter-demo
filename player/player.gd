@@ -188,7 +188,6 @@ func land() -> void:
 	sound_effect_land.play()
 
 
-var weapon_recoil: Tween
 @rpc("call_local")
 func shoot() -> void:
 	var shoot_particle = $PlayerModel/Robot_Skeleton/Skeleton3D/GunBone/ShootFrom/ShootParticle
@@ -200,15 +199,7 @@ func shoot() -> void:
 	fire_cooldown.start()
 	sound_effect_shoot.play()
 	add_camera_shake_trauma(0.35)
-	var weapon: Node3D = $PlayerModel/Robot_Skeleton/Skeleton3D/GunBone/AR_12
-	if weapon_recoil and weapon_recoil.is_valid():
-		weapon_recoil.kill()
-	weapon.position = Vector3(0.0, -0.06, 0.0)
-	weapon.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
-	weapon_recoil = create_tween().set_parallel(true)
-	weapon_recoil.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	weapon_recoil.tween_property(weapon, "position", Vector3.ZERO, 0.16)
-	weapon_recoil.tween_property(weapon, "rotation_degrees", Vector3.ZERO, 0.16)
+	$PlayerModel/Robot_Skeleton/Skeleton3D/RiflePose.kick = 1.0
 
 
 @rpc("call_local")
