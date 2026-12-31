@@ -51,7 +51,8 @@ func run() -> void:
 	for i in 45:
 		await physics_frame
 	check(game.player.is_on_floor() and game.player.position.length()>280, "Remote terrain collision failed")
-	game.player.position = relay_pos+Vector3.UP*2
+	# Reload the tile without getting close enough to collect a respawned cell.
+	game.player.position = relay_pos+Vector3(8,2,0)
 	for i in 8:
 		await physics_frame
 	check(not world.relays[Vector2i.ONE].core.visible, "Cell respawned on revisit")

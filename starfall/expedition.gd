@@ -104,7 +104,7 @@ func setup_sky() -> void:
 	env.ambient_light_color = Color("d6deff")
 	env.ambient_light_energy = 0.45
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
+	env.glow_enabled = Settings.config_file.get_value("rendering", "bloom")
 	env.fog_enabled = true
 	env.fog_sky_affect = 0.24
 	env.fog_light_color = Color("ffcfdd")
@@ -116,7 +116,7 @@ func setup_sky() -> void:
 	sun.rotation_degrees = Vector3(-48,-38,0)
 	sun.light_color = Color("ffe5be")
 	sun.light_energy = 1.05
-	sun.shadow_enabled = true
+	sun.shadow_enabled = Settings.config_file.get_value("rendering", "shadow_mapping")
 	sun.directional_shadow_max_distance = 86
 	add_child(sun)
 	moon.mesh = SphereMesh.new()
