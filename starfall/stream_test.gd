@@ -31,7 +31,7 @@ func run() -> void:
 	game.ship.rotation.y = -3*PI/4
 	Input.action_press("move_forward")
 	var boosted := false
-	for i in 410:
+	for i in 720:
 		await physics_frame
 		boosted = boosted or game.boost > 0
 		check(world.tiles.size() <= 49, "Tile count exceeded streaming budget")
@@ -58,4 +58,9 @@ func run() -> void:
 	check(not world.relays[Vector2i.ONE].core.visible, "Cell respawned on revisit")
 	check(layout == world.tiles[Vector2i.ONE].get_node("Obstacles").get_child(3).transform, "Seeded scenery changed")
 	print("TEST streaming ", "FAILED" if failed else "passed")
+	game.queue_free()
+	# The audio mixer drains playback on wall time, even under --fixed-fps.
+	var until := Time.get_ticks_msec()+180
+	while Time.get_ticks_msec() < until:
+		await process_frame
 	quit(int(failed))

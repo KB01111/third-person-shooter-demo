@@ -2,6 +2,10 @@ class_name Player
 extends CharacterBody3D
 
 
+signal struck
+var jet_jump := false
+var jet_ready := true
+
 enum Animations {
 	JUMP_UP,
 	JUMP_DOWN,
@@ -98,13 +102,16 @@ func apply_input(delta: float) -> void:
 	# Jump/in-air logic.
 	airborne_time += delta
 	if is_on_floor():
+		jet_ready = true
 		if airborne_time > 0.5:
 			land.rpc()
 		airborne_time = 0
 
 	var on_air: bool = airborne_time > MIN_AIRBORNE_TIME
 
-	if not on_air and player_input.jumping:
+	if player_input.jumping and (not on_air or (jet_jump and jet_ready)):
+		if on_air:
+			jet_ready = false
 		velocity.y = JUMP_SPEED
 		on_air = true
 		# Increase airborne time so next frame on_air is still true
@@ -204,6 +211,7 @@ func shoot() -> void:
 
 @rpc("call_local")
 func hit() -> void:
+	struck.emit()
 	add_camera_shake_trauma(0.75)
 
 

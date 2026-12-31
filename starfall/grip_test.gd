@@ -59,6 +59,8 @@ func run() -> void:
 			Input.action_release("aim")
 	sk.skeleton_updated.disconnect(inspect.bind(sk))
 	game.queue_free()
-	for i in 4:
+	# The audio mixer drains playback on wall time, even under --fixed-fps.
+	var until := Time.get_ticks_msec()+180
+	while Time.get_ticks_msec() < until:
 		await process_frame
 	quit(int(failed))

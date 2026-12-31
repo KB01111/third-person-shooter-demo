@@ -177,7 +177,7 @@ offset_top = 316.0
 offset_right = 510.0
 offset_bottom = 366.0
 theme_override_font_sizes/font_size = 30
-text = "STARFALL  /  EXPLORE"
+text = "EXPEDITION"
 alignment = 0
 
 [node name="Play" type="Button" parent="UI/Main" unique_id=433382165]

@@ -129,8 +129,8 @@ func shoot() -> void:
 		get_tree().get_root().add_child(blast)
 		blast.global_transform.origin = col.position
 		if col.collider == player and player is Player:
-			await get_tree().create_timer(0.1).timeout
-			player.add_camera_shake_trauma(13.0)
+			player.hit()
+			player.add_camera_shake_trauma(3.0 if player.jet_jump else 13.0)
 
 
 func animate(delta: float) -> void:

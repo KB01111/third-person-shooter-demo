@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="Third-Person Shooter Demo"
-config/description="Godot Third Person Shooter with high quality assets and lighting"
+config/name="Starfall"
+config/description="Pilot a skiff through uncharted systems and restore the star lanes."
 run/main_scene="res://main/main.tscn"
 config/features=PackedStringArray("4.8")
 config/icon="res://icon.png"

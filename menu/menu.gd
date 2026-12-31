@@ -122,6 +122,13 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		_on_host_pressed.call_deferred()
 
+	world_environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world_environment.environment.ambient_light_color = Color("95bfff")
+	world_environment.environment.ambient_light_energy = 0.68
+	world_environment.environment.fog_light_color = Color("393070")
+	world_environment.environment.fog_density = 0.028
+	$TextureRect.hide()
+	main.add_child(preload("res://starfall/title.gd").new())
 	$UI/Main/Expedition.grab_focus()
 	$UI/Main/Expedition.pressed.connect(func() -> void:
 		replace_main_scene.emit(load("res://starfall/expedition.tscn"))
