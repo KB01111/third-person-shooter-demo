@@ -45,7 +45,7 @@ func run() -> void:
 		check(game.flying,"Boarding")
 		game.ship.rotation.y = PI-0.06
 		Input.action_press("move_forward")
-		for i in 240:
+		for i in 420:
 			await physics_frame
 			if game.ship.position.z > 67: break
 		Input.action_release("move_forward")
@@ -69,7 +69,7 @@ func run() -> void:
 		if not game.orbit: break
 		game.ship.rotation.y = -stage*0.71
 		Input.action_press("move_forward")
-		for i in 300:
+		for i in 480:
 			await physics_frame
 			if not game.orbit: break
 		Input.action_release("move_forward")

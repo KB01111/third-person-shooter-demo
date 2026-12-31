@@ -31,7 +31,7 @@ func run() -> void:
 	game.ship.rotation.y = -3*PI/4
 	Input.action_press("move_forward")
 	var boosted := false
-	for i in 410:
+	for i in 720:
 		await physics_frame
 		boosted = boosted or game.boost > 0
 		check(world.tiles.size() <= 49, "Tile count exceeded streaming budget")

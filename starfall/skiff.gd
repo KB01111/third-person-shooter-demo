@@ -6,6 +6,7 @@ const METAL := "203353"
 const GLASS := "135985"
 const LIGHT := "54fff8"
 
+var gear: Array[Node3D] = []
 var jets: Array[MeshInstance3D] = []
 var materials := {}
 
@@ -21,6 +22,12 @@ func _ready() -> void:
 	oval(Vector3(0,0.53,0.56),Vector3(0.73,0.68,0.125),SHELL)
 	oval(Vector3(0,-0.28,0.15),Vector3(0.86,0.49,1.49),METAL)
 	for side in [-1,1]:
+		for j in 8:
+			var angle := TAU*j/8
+			var vent := oval(Vector3(side*2.18+sin(angle)*0.49,0.18+cos(angle)*0.49,2.21),Vector3(0.054,0.106,0.24),SHELL)
+			vent.rotation.z = -angle
+		for j in 3:
+			oval(Vector3(side*0.48,0.022+j*0.095,1.97-j*0.05),Vector3(0.16,0.022,0.084),METAL)
 		var wing := loft([[-1.2,0.1,0.16,0,0.76],[0,1.37,0.2,0,1.97],
 				[1.7,1.9,0.13,0.15,2.62],[2.4,0.44,0.06,0.27,4.14]], SHELL)
 		wing.scale.x = side
@@ -45,8 +52,20 @@ func _ready() -> void:
 			oval(Vector3(x,0.79-j*0.025,0.4+j*0.21),Vector3(0.26,0.065,0.068),METAL)
 		oval(Vector3(side*4.53,1.4,2.46),Vector3(0.1,0.18,0.22),LIGHT)
 		for z in [-1.35,1.26]:
-			oval(Vector3(side*0.67,-0.62,z),Vector3(0.12,0.56,0.12),METAL)
-			oval(Vector3(side*0.67,-1.12,z),Vector3(0.29,0.1,0.49),PAINT)
+			var pivot := Node3D.new()
+			add_child(pivot)
+			pivot.position = Vector3(side*0.67,-0.15,z)
+			gear.append(pivot)
+			var strut := oval(Vector3(0,-0.47,0),Vector3(0.12,0.56,0.12),METAL)
+			var foot := oval(Vector3(0,-0.97,0),Vector3(0.29,0.1,0.49),PAINT)
+			strut.reparent(pivot,false)
+			foot.reparent(pivot,false)
+
+
+func retract(airborne: bool) -> void:
+	for pivot in gear:
+		pivot.create_tween().set_trans(Tween.TRANS_SINE).tween_property(
+				pivot,"rotation:z",-signf(pivot.position.x)*1.47 if airborne else 0.0,0.55)
 
 
 func loft(sections: Array, tint: String) -> MeshInstance3D:
@@ -93,6 +112,9 @@ func piece(mesh: Mesh, p: Vector3, tint: String) -> MeshInstance3D:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(tint)
 		mat.metallic = 0.48 if tint in [METAL, GLASS] else 0.16
+		if tint in [SHELL, PAINT, METAL]:
+			preload("res://starfall/finishes.gd").coat(mat,"panel",0.7)
+			mat.uv1_world_triplanar = false
 		mat.clearcoat_enabled = tint in [PAINT, GLASS, SHELL]
 		mat.clearcoat = 0.6
 		mat.roughness = 0.13 if tint == GLASS else 0.33

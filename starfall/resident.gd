@@ -6,6 +6,7 @@ const NAVY := "202e48"
 const IVORY := "ffedcb"
 const LED := "75ffef"
 
+var occupation: int
 var route: Transform3D
 var phase: float
 var stride := 0.0
@@ -16,6 +17,12 @@ var limbs: Array[Node3D] = []
 func setup(origin: Vector3, frame: Basis, side: int, start: float, job: int, paint: String) -> void:
 	route = Transform3D(frame,origin+frame*Vector3(side*3.84,0.055,12.5))
 	phase = (start-5.0)*PI/14.0 + (PI if side < 0 else 0.0)
+	build(job,paint)
+	_process(0)
+
+
+func build(job: int, paint: String) -> void:
+	occupation = job
 	add_child(body)
 	ellipsoid(body, Vector3(0,0.83,0), Vector3(0.27,0.34,0.2), paint)
 	ellipsoid(body, Vector3(0,1.09,0), Vector3(0.22,0.09,0.2), NAVY)
@@ -25,6 +32,8 @@ func setup(origin: Vector3, frame: Basis, side: int, start: float, job: int, pai
 	for sign_x in [-1,1]:
 		ellipsoid(body, Vector3(sign_x*0.105,1.34,0.316), Vector3(0.036,0.064,0.02), LED)
 		ellipsoid(body, Vector3(sign_x*0.32,1.31,0), Vector3(0.057,0.114,0.108), paint)
+		ellipsoid(body,Vector3(sign_x*0.173,1.255,0.267),Vector3(0.04,0.014,0.024),paint)
+		ellipsoid(body,Vector3(sign_x*0.37,1.31,0),Vector3(0.021,0.057,0.056),LED)
 		var hip := joint(sign_x*0.13,0.59)
 		ellipsoid(hip, Vector3(0,-0.23,0), Vector3(0.09,0.29,0.09), NAVY)
 		ellipsoid(hip, Vector3(0,-0.47,0.046), Vector3(0.124,0.113,0.18), IVORY)
@@ -42,7 +51,6 @@ func setup(origin: Vector3, frame: Basis, side: int, start: float, job: int, pai
 			for i in 5:
 				var leaf := Basis(Vector3.UP,i*TAU/5)
 				ellipsoid(body, Vector3.UP*1.61+leaf.z*0.125, Vector3(0.09,0.13,0.09), paint)
-	_process(0)
 
 
 func joint(x: float, y: float) -> Node3D:
@@ -63,7 +71,7 @@ func ellipsoid(parent: Node3D, offset: Vector3, radii: Vector3, color: String) -
 		var mesh := SphereMesh.new()
 		mesh.radius = 1
 		mesh.height = 2
-		mesh.radial_segments = 14
+		mesh.radial_segments = 20
 		mesh.rings = 7
 		mesh.material = material
 		library[color] = mesh

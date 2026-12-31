@@ -37,7 +37,7 @@ func marker(target: Vector3, title: String, tint: Color) -> void:
 
 
 func _draw() -> void:
-	if not game or not game.world:
+	if not game or not game.world or game.town.room or game.town.active:
 		return
 	if game.won:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("090e29dc"))

@@ -19,6 +19,8 @@ static func fitting(parent: Node3D, at: Vector3, size: Vector3, paint: String) -
 		mat.emission = Color(paint)
 		mat.emission_energy_multiplier = 1.8
 		var box := BoxMesh.new()
+		if not mat.emission_enabled:
+			preload("res://starfall/finishes.gd").coat(mat,"panel",0.27)
 		box.material = mat
 		meshes[paint] = box
 	var piece := MeshInstance3D.new()

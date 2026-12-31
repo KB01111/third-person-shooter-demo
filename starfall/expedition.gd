@@ -42,6 +42,9 @@ var hull := StaticBody3D.new()
 var elapsed := 0.0
 var boost := 0.0
 var reward := 0.0
+var town := preload("res://starfall/town.gd").new()
+var turn := 0.0
+var elevation := 0.0
 var landing_warning := 0.0
 
 
@@ -110,6 +113,7 @@ func generate() -> void:
 	world = Landscape.new()
 	add_child(world)
 	world.generate(world_seed)
+	town.load_planet(self)
 	world.collected = checkpoint.get_value("cells",str(world_seed),{})
 	for key in world.relays:
 		world.relays[key].core.visible = not world.collected.has(key)
@@ -121,7 +125,7 @@ func generate() -> void:
 	player.position = Vector3(0,0.25,0)
 	world.add_child(player)
 	Equipment.pilot(player)
-	player.fire_cooldown.wait_time = 0.26 - 0.04*mini(restored.size(),3)
+	update_rifle()
 	patrol = Node3D.new()
 	world.add_child(patrol)
 	guards = 0
@@ -152,6 +156,10 @@ func generate() -> void:
 	save_run()
 
 
+func update_rifle() -> void:
+	player.fire_cooldown.wait_time = 0.26 - 0.04*mini(restored.size(),3) - (0.04 if town.upgrades.has(3) else 0.0)
+
+
 func setup_sky() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -171,7 +179,12 @@ func setup_sky() -> void:
 	env.fog_enabled = true
 	env.fog_sky_affect = 0.24
 	env.fog_light_color = Color("ffcfdd")
-	env.fog_density = 0.007
+	env.fog_density = 0.0055
+	env.ssao_enabled = Settings.config_file.get_value("rendering","ssao_quality") != -1
+	env.ssao_radius = 1.45
+	env.ssao_intensity = 2.25
+	env.ssao_light_affect = 0.25
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	var background := WorldEnvironment.new()
 	background.name = "Sky"
 	background.environment = env
@@ -202,6 +215,8 @@ func setup_sky() -> void:
 
 func set_flight(active: bool) -> void:
 	flying = active
+	ship.retract(active)
+	reset_controls()
 	pip.visible = not active
 	player.collision_layer = 0 if active else 6
 	hull.collision_layer = 0 if active else 1
@@ -223,6 +238,10 @@ func set_flight(active: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if town.active:
+		if event is InputEventKey and event.pressed and not event.echo:
+			town.input(self,event.physical_keycode)
+		return
 	if event.is_action_pressed("quit"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		quit.emit()
@@ -231,7 +250,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			won = false
 			set_flight(false)
 	elif flying and event is InputEventMouseMotion:
-		ship.rotation.y -= event.screen_relative.x*0.004
+		turn = clampf(turn-event.screen_relative.x*0.0035,-PI,PI)
+		elevation = clampf(elevation+event.screen_relative.y*0.002,-0.24,0.62)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if orbit:
 			if event.physical_keycode == KEY_J:
@@ -239,6 +259,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif event.physical_keycode == KEY_N:
 				first += 3
 				enter_orbit()
+			return
+		if not flying and event.physical_keycode == KEY_F:
+			town.interact(self)
+			return
+		if town.room:
 			return
 		if event.physical_keycode == KEY_Q and not flying and pulse <= 0:
 			shockwave()
@@ -259,13 +284,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func land() -> void:
 	var yaw := Basis(Vector3.UP,ship.rotation.y)
-	var exit := ship.position + yaw.z*4.2
+	var landing := ship.position
+	var offset := world.city_offset(Vector2(landing.x,landing.z))
+	var pad := Vector2(0,10 if offset.y >= 0 else -10)
+	if offset.distance_to(pad) < 5:
+		landing += Vector3(pad.x-offset.x,0,pad.y-offset.y)
+	var exit := landing + yaw.z*4.2
 	exit.y = world.height(exit.x,exit.z)+0.4
-	var floor_y := world.height(ship.position.x,ship.position.z)
-	if not clear_area(exit,0.65) or not clear_area(Vector3(ship.position.x,floor_y,ship.position.z),3.0):
+	var floor_y := world.height(landing.x,landing.z)
+	if not clear_area(exit,0.65) or not clear_area(Vector3(landing.x,floor_y,landing.z),3.0):
 		landing_warning = 2.0
 		return
-	ship.position.y = floor_y+1.25
+	ship.position = Vector3(landing.x,floor_y+1.25,landing.z)
 	player.position = exit
 	player.velocity = Vector3.ZERO
 	player.initial_position = exit
@@ -286,6 +316,10 @@ func clear_area(pos: Vector3, radius: float) -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if town.active:
+		town.draw_menu(self)
+		overlay.queue_redraw()
+		return
 	elapsed += delta
 	notice -= delta
 	grace -= delta
@@ -295,6 +329,16 @@ func _physics_process(delta: float) -> void:
 		engines.pitch_scale = 0.72 + speed.length()*0.022
 	if won:
 		return
+	if town.room:
+		patrol.process_mode = PROCESS_MODE_DISABLED
+		pip.follow(player,elapsed)
+		hud.text = "%s   /   %d cells" % [world.theme[0],town.balance(self)]
+		hint.text = town.prompt(self)
+		return
+	if flying:
+		var yaw := turn*(1-exp(-delta*12))
+		ship.rotation.y += yaw
+		turn -= yaw
 	if orbit:
 		spaceflight(delta)
 		return
@@ -306,7 +350,7 @@ func _physics_process(delta: float) -> void:
 			shield = 6
 			save_run()
 			announce("Beacon online!   /   R  Recall skiff     E  Board     J  Launch")
-			player.fire_cooldown.wait_time = 0.26 - 0.04*restored.size()
+			update_rifle()
 			if restored.size() == 3:
 				won = true
 				player.process_mode = PROCESS_MODE_DISABLED
@@ -344,7 +388,7 @@ func _physics_process(delta: float) -> void:
 	var nearby := not flying and Vector2(focus.x,focus.z).length() < 60
 	patrol.visible = nearby
 	patrol.process_mode = Node.PROCESS_MODE_INHERIT if nearby else Node.PROCESS_MODE_DISABLED
-	hud.text = "%s   /   %s     •     %d/3 beacons     •     %d cells" % [Orbit.planet_name(world_seed),world.theme[0],restored.size(),world.collected.size()]
+	hud.text = "%s   /   %s     •     %d/3 beacons     •     %d cells" % [Orbit.planet_name(world_seed),world.theme[0],restored.size(),town.balance(self)]
 	if not flying:
 		var action := "LMB  Fire     RMB  Aim     Space ×2  Jet jump     Q  Pulse     R  Recall"
 		if player.position.distance_to(ship.position) < 8:
@@ -352,28 +396,52 @@ func _physics_process(delta: float) -> void:
 		hint.text = banner if notice > 0 else action
 		if reward > 0:
 			hint.text = "Cell recovered   /   Engines tuned"
+		var prompt := town.prompt(self)
+		if prompt:
+			hint.text = prompt
 		return
 	var input := Input.get_vector("move_left","move_right","move_forward","move_back")
 	var lift := float(Input.is_physical_key_pressed(KEY_SPACE))-float(Input.is_physical_key_pressed(KEY_CTRL))
 	var heading := Basis(Vector3.UP,ship.rotation.y)
-	var cruise := 45.0 if boost > 0 else 25.0 + 1.25 * mini(8, world.collected.size())
-	var desired := heading * Vector3(input.x * 16, lift * 14, input.y * cruise)
-	speed = speed.lerp(desired, 1 - exp(-delta * 4))
+	var cruise := 26.0 if boost > 0 else 14.0 + 0.65 * mini(8, world.collected.size())
+	var desired := heading * Vector3(input.x * 9, lift * 8, input.y * cruise)
+	steer(desired,input,delta)
 	var next := ship.position + speed*delta
-	if world.city_offset(Vector2(next.x,next.z)).length() < 30:
-		for block in world.tiles.values():
+	var ground := world.height(next.x,next.z)
+	var floor_y := ground+8
+	var offset := world.city_offset(Vector2(next.x,next.z))
+	if offset.length() < 43:
+		var district_key := Vector2i((Vector2(next.x,next.z)-offset)/Landscape.SIZE)
+		var block: Node3D = world.tiles.get(district_key)
+		if block:
+			# Rise along a ramp before reaching a rooftop. Keep street flight low
+			# when travelling parallel to a row of buildings.
+			var direction := Vector2(speed.x,speed.z).normalized()
+			var point := Vector2(next.x,next.z)
 			for obstacle in block.get_node("Obstacles").get_children():
-				var diff := Vector2(next.x-obstacle.position.x,next.z-obstacle.position.z)
-				if diff.length() < obstacle.shape.radius+2.8 and next.y < obstacle.position.y+obstacle.shape.height*0.5+1.8:
-					next.y = obstacle.position.y+obstacle.shape.height*0.5+1.8
+				var diff: Vector2 = Vector2(obstacle.position.x,obstacle.position.z)-point
+				var radius: float = obstacle.shape.radius+2.8
+				var top: float = obstacle.position.y+obstacle.shape.height*0.5+1.8
+				if top <= floor_y:
+					continue
+				var along := maxf(0,diff.dot(direction))
+				if (diff-direction*along).length() < radius:
+					floor_y = maxf(floor_y,top-maxf(0,diff.length()-radius)*1.35)
+				if diff.length() < radius and next.y < top-0.45:
+					next.x = ship.position.x
+					next.z = ship.position.z
+					speed.x = 0
+					speed.z = 0
+	if next.y < floor_y:
+		next.y = move_toward(ship.position.y,floor_y,delta*15)
+		speed.y = maxf(0,speed.y)
+	next.y = clampf(next.y,ground+4,52)
 	ship.position = next
-	ship.position.y = clampf(ship.position.y,world.height(ship.position.x,ship.position.z)+8,52)
-	ship.rotation.z = lerpf(ship.rotation.z,-input.x*0.32,delta*5)
 	for jet in ship.jets:
 		jet.scale.z = 0.7+speed.length()*0.044+0.08*sin(elapsed*36)
 	update_camera()
-	hint.text = "WASD  Fly     Mouse  Turn     Space / Ctrl  Height     E  Land     J  Orbit     N  Next planet"
-	chase.fov = lerpf(chase.fov, 82 if boost > 0 else 68, 1-exp(-delta*6))
+	hint.text = "%.0f m/s    WASD  Fly    Shift  Brake    Space / Ctrl  Lift    E  Land    J  Orbit    N  Next" % speed.length()
+	chase.fov = lerpf(chase.fov, 76 if boost > 0 else 62+speed.length()*0.42, 1-exp(-delta*6))
 	if boost > 0:
 		hint.text = "BOOST    /    %.1f s" % boost
 	landing_warning -= delta
@@ -384,13 +452,31 @@ func _physics_process(delta: float) -> void:
 		hint.text = "Landing blocked    /    Find a flatter clearing"
 
 
+func reset_controls() -> void:
+	turn = 0
+	elevation = 0
+	ship.rotation.x = 0
+	ship.rotation.z = 0
+	chase.fov = 68
+
+
+func steer(desired: Vector3, input: Vector2, delta: float) -> void:
+	var brake := Input.is_physical_key_pressed(KEY_SHIFT)
+	var response := 11.0 if brake else 5.4 if desired.is_zero_approx() else 2.8
+	speed = speed.lerp(Vector3.ZERO if brake else desired,1-exp(-delta*response))
+	var bank := clampf(turn*0.64-input.x*0.32,-0.48,0.48)
+	ship.rotation.z = lerpf(ship.rotation.z,0.0 if brake else bank,1-exp(-delta*5))
+	ship.rotation.x = lerpf(ship.rotation.x,speed.y*0.024+input.y*0.075,1-exp(-delta*4))
+
+
 func update_camera() -> void:
 	var heading := Basis(Vector3.UP,ship.rotation.y)
-	chase.position = ship.position+heading*Vector3(0,4.8,11)
+	chase.position = ship.position+heading*Vector3(0,4.8+elevation*10,10+speed.length()*0.085)
 	chase.look_at(ship.position-heading.z*4)
 
 
 func save_run() -> void:
+	town.save(self)
 	if persistent:
 		checkpoint.set_value("run","seed",world_seed)
 		checkpoint.set_value("cells",str(world_seed),world.collected)
@@ -448,7 +534,7 @@ func salvage(index: int, robot: Node3D) -> void:
 
 
 func shockwave() -> void:
-	pulse = 5.0
+	pulse = 3.0 if town.upgrades.has(2) else 5.0
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.94
@@ -489,6 +575,7 @@ var daylight: Environment
 
 
 func enter_orbit() -> void:
+	reset_controls()
 	if orbit:
 		orbit.queue_free()
 	else:
@@ -514,6 +601,7 @@ func enter_orbit() -> void:
 
 
 func leave_orbit() -> void:
+	reset_controls()
 	orbit.queue_free()
 	orbit = null
 	$Sky.environment = daylight
@@ -528,12 +616,12 @@ func leave_orbit() -> void:
 func spaceflight(delta: float) -> void:
 	var input := Input.get_vector("move_left","move_right","move_forward","move_back")
 	var heading := Basis(Vector3.UP,ship.rotation.y)
-	speed = speed.lerp(heading*Vector3(input.x*24,0,input.y*40),1-exp(-delta*4))
+	steer(heading*Vector3(input.x*13,0,input.y*23),input,delta)
 	ship.position = (ship.position+speed*delta).limit_length(220)
-	ship.rotation.z = lerpf(ship.rotation.z,-input.x*0.28,delta*5)
+	chase.fov = lerpf(chase.fov,65+speed.length()*0.42,1-exp(-delta*4))
 	update_camera()
 	hud.text = "STARFALL    /    System %d     •     %d/3 beacons" % [first/3,restored.size()]
-	hint.text = "WASD  Fly to a planet     Mouse  Turn     J  Return     N  New system"
+	hint.text = "WASD  Fly to a planet     Mouse  Turn     Shift  Brake     J  Return     N  New system"
 	for i in orbit.planets.size():
 		var body := orbit.planets[i]
 		body.rotation.y += delta*0.08

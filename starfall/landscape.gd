@@ -69,6 +69,15 @@ func generate(world_seed: int) -> void:
 	mat.albedo_texture = texture
 	mat.uv1_triplanar = true
 	mat.uv1_scale = Vector3.ONE * 0.085
+	var finishes := preload("res://starfall/finishes.gd")
+	if not finishes.maps.has("stone"):
+		finishes.build("stone")
+	mat.detail_enabled = true
+	mat.detail_albedo = finishes.maps["stone"][0]
+	mat.uv2_triplanar = true
+	mat.uv2_scale = Vector3.ONE*0.55
+	mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
 	terrain_material = mat
 	horizon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(horizon)
@@ -286,6 +295,8 @@ func part(kind: String, p: Vector3, size: Vector3, tint: String, rot := Basis.ID
 		var material := StandardMaterial3D.new()
 		material.albedo_color = Color(tint)
 		material.roughness = 0.75
+		if kind == "stone":
+			preload("res://starfall/finishes.gd").coat(material,"stone",0.28)
 		mesh.material = material
 		if kind in ["block", "lamp", "window"]:
 			var box := BoxMesh.new()
@@ -296,7 +307,14 @@ func part(kind: String, p: Vector3, size: Vector3, tint: String, rot := Basis.ID
 				material.emission_enabled = true
 				material.emission = Color(tint)
 				material.emission_energy_multiplier = 1.35
-			box.material = material
+			if kind == "window":
+				var pane := ShaderMaterial.new()
+				pane.shader = preload("res://starfall/glazing.gdshader")
+				box.material = pane
+			else:
+				if kind == "block":
+					preload("res://starfall/finishes.gd").coat(material,"panel",0.26)
+				box.material = material
 			meshes[key] = box
 		elif kind in ["tower","glass","neon","spire"]:
 			var cylinder := CylinderMesh.new()
@@ -310,6 +328,8 @@ func part(kind: String, p: Vector3, size: Vector3, tint: String, rot := Basis.ID
 				material.emission_enabled = true
 				material.emission = Color(tint)
 				material.emission_energy_multiplier = 2.5
+			if kind == "tower":
+				preload("res://starfall/finishes.gd").coat(material,"panel",0.22)
 			cylinder.material = material
 			meshes[key] = cylinder
 		elif kind == "leaf":

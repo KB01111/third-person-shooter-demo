@@ -72,6 +72,7 @@ func avenue(frame: Basis, index: int) -> void:
 # A scalloped canopy over an open counter. The counters are solid, while
 # the surrounding sidewalk stays free for residents and the pilot.
 func market(base: Vector3, frame: Basis) -> void:
+	marker(base, "Market")
 	var fabric: String = PALETTES[biome][1]
 	world.solid(base+Vector3.UP*1.84,1.89,3.68)
 	world.part("tower",base+Vector3.UP*0.51,Vector3(1.8,0.51,1.8),fabric)
@@ -149,8 +150,16 @@ func building(base: Vector3, floors: int, frame: Basis, landmark: bool) -> void:
 		world.part("neon",roof+Vector3.UP*4.6,Vector3(0.19,0.22,0.19),WARM)
 
 
+func marker(point: Vector3, kind: String) -> void:
+	var target := Marker3D.new()
+	target.position = point
+	target.set_meta("venue",kind)
+	world.tile.add_child(target)
+
+
 func shop(base: Vector3, face: Basis, color: String) -> void:
 	var door := base+face.z*2.99
+	marker(base+face.z*3.42, "Entrance")
 	world.part("block",door+Vector3.UP*1.12,Vector3(0.79,1.12,0.06),INK,face)
 	for side in [-1,1]:
 		world.part("window",door+face*Vector3(side*0.35,1.09,0.085),Vector3(0.32,0.99,0.04),"367991",face)
