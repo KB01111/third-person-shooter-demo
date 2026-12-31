@@ -122,7 +122,10 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		_on_host_pressed.call_deferred()
 
-	play_button.grab_focus()
+	$UI/Main/Expedition.grab_focus()
+	$UI/Main/Expedition.pressed.connect(func() -> void:
+		replace_main_scene.emit(load("res://starfall/expedition.tscn"))
+	)
 
 	if not metalfx_supported:
 		scale_filter_metalfx_spatial.hide()
