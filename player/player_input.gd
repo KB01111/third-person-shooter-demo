@@ -72,6 +72,8 @@ func _process(delta: float) -> void:
 	else:
 		aiming_timer = 0.0
 
+	if get_parent().jet_jump and Input.is_action_pressed("shoot"):
+		current_aim = true
 	if aiming != current_aim:
 		aiming = current_aim
 		if aiming:

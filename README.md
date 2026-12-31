@@ -1,31 +1,34 @@
-# Third Person Shooter Demo
+# Starfall
 
-Third person shooter demo made using [Godot Engine](https://godotengine.org).
+A third-person sci-fi expedition for Godot 4.8. Launch the project and select **Start Expedition**. Arena and Play Online retain the original shooter map.
 
-## Starfall expeditions
+## Relight the star lanes
 
-Select **Starfall / Explore** for a solo expedition. Clear five sentries on foot
-and fly the skiff across continuously generated terrain. **Arena** and **Play Online**
-use the original map.
+Restore one city beacon in each of Lagoon, Ember and Orchid. Each biome has its own climate and patrol. Look for the crowned Warden on Orchid. Each restored beacon increases your rifle speed and Pip's pulse damage.
 
-- Press **E** near the skiff to board. Fly with **WASD**, steer with the mouse,
-  and use **Space** and **Ctrl** to climb and descend.
-- Fly through the illuminated rings for a 2.5-second boost. Press **E** over
-  a flat clearing to land. Collect the cell beneath each ring on foot.
-  Each of the first eight cells adds 5% of the original cruise speed.
-- Terrain streams around the pilot. Collected cells stay collected when you
-  return to a location during the same expedition. Press **N** in flight to
-  generate the next world. Leaving resets the encounter and upgrades.
-- Use **Esc** to return to the menu. To revisit terrain from a particular
-  seed, launch with `godot -- --seed=42000` and select Starfall.
+- **On foot** use WASD and mouse, hold left click to fire, right click to aim, tap Space twice for a jet jump. **Q** sends out a 14 m shockwave with a five-second recharge. Destroyed sentries repair one shield segment. A depleted shield sends you back to base.
+- **E** boards a nearby skiff. **R** recalls it to open ground. Steer with the mouse, fly with WASD and change altitude with Space and Ctrl. Fly through rings for a boost. On foot, collect cells beneath rings to increase that planet's cruise speed.
+- **Cities** appear across the landscape. Clear five sentries near base, follow the gold marker and land with E on a glowing street circle. Walk up to the star in the central plaza. Another city on the same planet works too.
+- **J** enters orbit in flight. Steer toward a planet and hold W until arrival. Cyan labels mark restored biomes. J returns to your previous position. N in orbit generates the next system. N while flying on the surface skips to the next seed.
+- **Esc** returns to the menu. Continue restores the current planet at base, defeated sentries, collected cells and activated beacons. New Expedition replaces that progress after confirmation. Press Enter after victory to keep exploring.
 
-After importing the project, run the gameplay, grip and streaming checks.
+## Verification
+
+After the editor imports the assets, run these checks from the project root.
 
 ```sh
+godot --headless --fixed-fps 60 --script starfall/campaign_test.gd -- --seed=42000
+godot --headless --fixed-fps 60 --script starfall/combat_test.gd -- --seed=42000
 godot --headless --fixed-fps 60 --script starfall/smoke.gd -- --seed=42000
 godot --headless --fixed-fps 60 --script starfall/grip_test.gd -- --seed=42000
 godot --headless --fixed-fps 60 --script starfall/stream_test.gd -- --seed=42000
 ```
+
+The campaign check stages close combat and advances pulse cooldowns, then drives flight, landing, walking, orbital arrival, victory, continued exploration and checkpoint loading. The shooting-range check uses the enemy AI and rifle. Run `godot --script starfall/view.gd -- --seed=42000` with a display for snapshots in the Godot user data directory.
+
+## Original arena demo
+
+Starfall builds on the Godot Third Person Shooter demo. The following notes refer to the upstream project and its arena controls.
 
 Check out this demo on the asset library: https://godotengine.org/asset-library/asset/678
 

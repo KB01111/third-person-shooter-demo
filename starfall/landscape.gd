@@ -27,6 +27,9 @@ var obstacles: StaticBody3D
 
 func height(x: float, z: float) -> float:
 	var point := Vector2(x,z)
+	var city := city_offset(point)
+	if city.length() < 32:
+		return lerpf(0, raw_height(x,z), smoothstep(26,32,city.length()))
 	var center_point := relay_center(point)
 	var distance := point.distance_to(center_point)
 	if distance < 16:
@@ -141,6 +144,9 @@ func build_tile(key: Vector2i) -> void:
 			var patch := noise.get_noise_2d(x * 3 + 330, z * 3)
 			var color := Color(theme[1]).lerp(Color(theme[2]), smoothstep(-0.45, 0.45, patch))
 			color = color.lerp(Color(theme[3]), maxf(smoothstep(0.94, 0.73, normal.y), smoothstep(3.8, 1.2, absf(x + 2*sin(z*0.15)))))
+			var plaza := city_offset(Vector2(x,z))
+			var paving := Color("414561") if minf(absf(plaza.x),absf(plaza.y)) < 5 else Color("a599a1")
+			color = color.lerp(paving, smoothstep(27,24,plaza.length()))
 			surface.set_color(color.srgb_to_linear())
 			surface.set_normal(normal)
 			surface.add_vertex(Vector3(x,y,z))
@@ -166,10 +172,13 @@ func build_tile(key: Vector2i) -> void:
 		for side in [-1,1]:
 			solid(relay.position+relay.basis.x*5.9*side+Vector3.UP*3,1.05,6.5)
 		solid(relay.position+Vector3.UP*0.15,2.1,0.4)
+	build_district(key)
 	for i in 168:
 		var x := origin.x + rng.randf()*SIZE
 		var z := origin.y + rng.randf()*SIZE
 		var pos := Vector3(x,height(x,z),z)
+		if city_offset(Vector2(x,z)).length() < 26:
+			continue
 		if has_relay and Vector2(x-key.x*SIZE,z-key.y*SIZE).length() < 10:
 			continue
 		if pos.length() < (13 if i < 16 else 2) or absf(x + 2*sin(z*0.15)) < 2.6:
@@ -272,7 +281,21 @@ func part(kind: String, p: Vector3, size: Vector3, tint: String, rot := Basis.ID
 		material.albedo_color = Color(tint)
 		material.roughness = 0.75
 		mesh.material = material
-		if kind == "leaf":
+		if kind in ["tower","glass","neon"]:
+			var cylinder := CylinderMesh.new()
+			cylinder.top_radius = 1
+			cylinder.bottom_radius = 1
+			cylinder.height = 2
+			cylinder.radial_segments = 16
+			material.metallic = 0.36
+			material.roughness = 0.27
+			if kind == "neon":
+				material.emission_enabled = true
+				material.emission = Color(tint)
+				material.emission_energy_multiplier = 2.5
+			cylinder.material = material
+			meshes[key] = cylinder
+		elif kind == "leaf":
 			meshes[key] = frond(material)
 		else:
 			meshes[key] = mesh
@@ -293,3 +316,84 @@ func flush() -> void:
 		node.multimesh = multi
 		tile.add_child(node)
 	batches.clear()
+
+
+const CITY := Vector2(0,64)
+const SPACING := 288.0
+
+
+func city_offset(point: Vector2) -> Vector2:
+	var relative := point - CITY
+	return relative - relative.snapped(Vector2.ONE * SPACING)
+
+
+# Each district owns its whole skyline so it streams in as a unit.
+func build_district(key: Vector2i) -> void:
+	var center_xz := Vector2(key) * SIZE
+	if city_offset(center_xz).length() > 0.1:
+		return
+	var plaza := Vector3(center_xz.x,0,center_xz.y)
+	var accent: String = theme[6]
+	for i in 4:
+		var axis := Vector3.RIGHT.rotated(Vector3.UP, i*PI/2)
+		for j in 8:
+			var stripe := plaza + axis*(5+j*2.5) + axis.cross(Vector3.UP)*4.4
+			part("neon",stripe,Vector3(0.11,0.055,0.11),accent)
+	for x in [-16,-8,8,16]:
+		for z in [-16,-8,8,16]:
+			if rng.randf() < 0.12:
+				continue
+			var p := plaza + Vector3(x,0,z)
+			var radius := rng.randf_range(2.35,3.45)
+			var floors := rng.randi_range(3,8) if absi(x)==16 else rng.randi_range(2,4)
+			var h := floors*2.6
+			var paint: String = ["fff0ce","df6148","fbac31","eae6ff"][rng.randi_range(0,3)]
+			solid(p+Vector3.UP*h/2,radius,h+0.7)
+			part("glass",p+Vector3.UP*h/2,Vector3(radius*0.94,h/2,radius*0.94),"203459")
+			for k in floors:
+				var level := p+Vector3.UP*(k*2.6+0.65)
+				part("tower",level,Vector3(radius,0.68,radius),paint)
+				part("neon",level+Vector3.UP*0.69,Vector3(radius,0.06,radius),accent)
+			part("tower",p+Vector3.UP*h,Vector3(radius,0.32,radius),paint)
+			part("bud",p+Vector3.UP*h,Vector3(radius*0.84,0.95,radius*0.84),"377b9a")
+			for j in 3:
+				var rail := Vector3.RIGHT.rotated(Vector3.UP,j*TAU/3)*radius*0.94
+				part("tower",p+rail+Vector3.UP*h/2,Vector3(0.2,h/2,0.2),paint)
+			if floors >= 5:
+				part("tower",p+Vector3.UP*(h+1.6),Vector3(0.12,1.6,0.12),"203459")
+				part("neon",p+Vector3.UP*(h+3.2),Vector3.ONE*0.22,"ff6234")
+			for j in 12:
+				var face := Basis(Vector3.UP,TAU*j/12)
+				var pane := p+face.z*radius*0.94
+				for k in floors:
+					if rng.randf() < 0.46:
+						part("neon",pane+Vector3.UP*(k*2.6+1.95),Vector3(0.24,0.23,0.08),"ffe5a3",face)
+	var star := Node3D.new()
+	star.name = "Beacon"
+	star.position = plaza + Vector3.UP*2.5
+	tile.add_child(star)
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color("ffcc38")
+	gold.emission_enabled = true
+	gold.emission = Color("ff9f05")
+	gold.emission_energy_multiplier = 2
+	for i in 6:
+		var point := MeshInstance3D.new()
+		var crystal := CylinderMesh.new()
+		crystal.radial_segments = 4
+		crystal.top_radius = 0
+		crystal.bottom_radius = 0.43
+		crystal.height = 1.22
+		point.mesh = crystal
+		point.material_override = gold
+		point.rotation.z = i*TAU/6
+		point.position = point.basis.y*0.55
+		star.add_child(point)
+	for side in [-1,1]:
+		for i in 24:
+			var theta := TAU*i/24
+			var edge := Vector3(sin(theta)*3.25,0.05,side*10+cos(theta)*3.25)
+			part("neon",plaza+edge,Vector3(0.35,0.04,0.085),"ffce48",Basis(Vector3.UP,theta))
+	for y in [0.04,0.14,0.24]:
+		part("neon" if y == 0.14 else "tower",plaza+Vector3.UP*y,Vector3(2.4-y,0.06,2.4-y),accent if y == 0.14 else "263654")
+	solid(plaza,2.4,0.5)
