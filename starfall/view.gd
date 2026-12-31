@@ -53,7 +53,8 @@ func run() -> void:
 	await snap("space")
 	scene.quit.emit()
 	for i in 5: await process_frame
-	print("Menu return ",main.get_child(0).has_node("UI/Main/Expedition"))
+	var menu_returned: bool = main.get_child_count() > 0 and main.get_child(0).has_node("UI/Main/Expedition")
+	print("Menu return ",menu_returned)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print(OS.get_user_data_dir())
-	quit()
+	quit(0 if menu_returned else 1)

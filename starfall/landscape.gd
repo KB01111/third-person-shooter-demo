@@ -3,6 +3,7 @@ extends Node3D
 const Relay := preload("res://starfall/relay.gd")
 const SIZE := 32
 const RADIUS := 3
+const CITY_RADIUS := 32.0
 const THEMES := [
 	["Lagoon", "228985", "9cd950", "edb577", "ff5860", "137b82", "4aeac5"],
 	["Ember", "93415e", "ff9354", "f5ca80", "52e7ff", "663878", "ffbf38"],
@@ -28,8 +29,8 @@ var obstacles: StaticBody3D
 func height(x: float, z: float) -> float:
 	var point := Vector2(x,z)
 	var city := city_offset(point)
-	if city.length() < 32:
-		return lerpf(0, raw_height(x,z), smoothstep(26,32,city.length()))
+	if city.length() < CITY_RADIUS:
+		return lerpf(0, raw_height(x,z), smoothstep(26,CITY_RADIUS,city.length()))
 	var center_point := relay_center(point)
 	var distance := point.distance_to(center_point)
 	if distance < 16:
@@ -122,7 +123,11 @@ func update_horizon() -> void:
 		for x in range(-HALF, HALF+1):
 			var point := center*SIZE + Vector2i(x,z)*STEP
 			var d := maxi(absi(x),absi(z))*STEP
-			var y := raw_height(point.x,point.y) - lerpf(9,1,smoothstep(68,108,d))
+			var y := raw_height(point.x,point.y)
+			# Include a cell diagonal so triangles crossing the city edge stay low.
+			if city_offset(Vector2(point)).length() <= CITY_RADIUS + STEP * sqrt(2.0):
+				y = minf(y,0)
+			y -= lerpf(9,1,smoothstep(68,108,d))
 			surface.add_vertex(Vector3(point.x,y,point.y))
 			if x < HALF and z < HALF and d > 54:
 				var i := (z+HALF)*WIDTH+x+HALF

@@ -80,12 +80,15 @@ func run() -> void:
 	root.add_child(holder)
 	game.persistent = true
 	game.save_path = "user://test-%d.cfg" % OS.get_process_id()
-	game.save_run()
+	var saved_seed: int = game.world_seed
+	check(game.save_run(),"Checkpoint save")
 	var copy = load("res://starfall/expedition.tscn").instantiate()
 	copy.save_path = game.save_path
+	copy.use_seed_override = false
 	game.queue_free()
 	await process_frame
 	holder.add_child(copy)
+	check(copy.world_seed == saved_seed,"Checkpoint seed restore")
 	check(copy.restored.size() == 3 and copy.guards == 0,"Checkpoint restore")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(copy.save_path))
 	print("Campaign ", "FAILED" if failed else "passed")

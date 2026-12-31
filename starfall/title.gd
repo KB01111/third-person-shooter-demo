@@ -24,10 +24,16 @@ func _ready() -> void:
 		confirm.title = "New expedition"
 		confirm.dialog_text = "Replace the saved expedition and start on a new planet?"
 		reset.add_child(confirm)
+		var error := AcceptDialog.new()
+		error.title = "New expedition"
+		error.dialog_text = "The saved expedition could not be removed. Please try again."
+		reset.add_child(error)
 		reset.pressed.connect(func(): confirm.popup_centered())
 		confirm.confirmed.connect(func():
 			if DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE)) == OK:
 				buttons.get_node("Expedition").pressed.emit()
+			else:
+				error.popup_centered()
 		)
 	for item in buttons.get_children():
 		if item is Button:

@@ -7,6 +7,7 @@ const Landscape := preload("res://starfall/landscape.gd")
 const Skiff := preload("res://starfall/skiff.gd")
 const Pilot := preload("res://player/player.tscn")
 const Guard := preload("res://enemies/red_robot/red_robot.tscn")
+const CHECKPOINT_WARNING := "Checkpoint could not be saved"
 const PAD := Vector3(4, 1.22, 6)
 
 const Orbit := preload("res://starfall/orbit.gd")
@@ -25,6 +26,7 @@ var notice := 0.0
 var won := false
 var checkpoint := ConfigFile.new()
 var persistent := false
+var use_seed_override := true
 var engines := AudioStreamPlayer.new()
 var world_seed := randi_range(10000, 99999)
 var world: Landscape
@@ -54,9 +56,10 @@ func _ready() -> void:
 		world_seed = checkpoint.get_value("run","seed",world_seed)
 		restored = checkpoint.get_value("run","cities",{})
 		defeated = checkpoint.get_value("run","guards",{})
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--seed="):
-			world_seed = arg.trim_prefix("--seed=").to_int()
+	if use_seed_override:
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--seed="):
+				world_seed = arg.trim_prefix("--seed=").to_int()
 	first = world_seed - posmod(world_seed,3)
 	setup_sky()
 	add_child(pip)
@@ -348,14 +351,17 @@ func _physics_process(delta: float) -> void:
 		if delta_city.length() < 3.6 and player.position.y < 3 and not guards and not restored.has(posmod(world_seed,3)):
 			restored[posmod(world_seed,3)] = true
 			shield = 6
-			save_run()
-			announce("Beacon online!   /   R  Recall skiff     E  Board     J  Launch")
+			var saved := save_run()
+			if saved:
+				announce("Beacon online!   /   R  Recall skiff     E  Board     J  Launch")
 			update_rifle()
 			if restored.size() == 3:
 				won = true
 				player.process_mode = PROCESS_MODE_DISABLED
 				hud.hide()
-				hint.hide()
+				hint.visible = not saved
+				if not saved:
+					hint.text = banner
 				return
 	hud.show()
 	hint.show()
@@ -399,6 +405,8 @@ func _physics_process(delta: float) -> void:
 		var prompt := town.prompt(self)
 		if prompt:
 			hint.text = prompt
+		if notice > 0 and banner == CHECKPOINT_WARNING:
+			hint.text = banner
 		return
 	var input := Input.get_vector("move_left","move_right","move_forward","move_back")
 	var lift := float(Input.is_physical_key_pressed(KEY_SPACE))-float(Input.is_physical_key_pressed(KEY_CTRL))
@@ -475,7 +483,7 @@ func update_camera() -> void:
 	chase.look_at(ship.position-heading.z*4)
 
 
-func save_run() -> void:
+func save_run() -> bool:
 	town.save(self)
 	if persistent:
 		checkpoint.set_value("run","seed",world_seed)
@@ -483,7 +491,9 @@ func save_run() -> void:
 		checkpoint.set_value("run","cities",restored)
 		checkpoint.set_value("run","guards",defeated)
 		if checkpoint.save(save_path) != OK:
-			announce("Checkpoint could not be saved")
+			announce(CHECKPOINT_WARNING)
+			return false
+	return true
 
 
 func announce(message: String) -> void:
