@@ -1,0 +1,13 @@
+[gd_resource type="NoiseTexture2D" format=3 uid="uid://cqmv4warayo6q"]
+
+[sub_resource type="Gradient" id="Gradient_snyns"]
+offsets = PackedFloat32Array(0.0111524165, 0.9962825)
+colors = PackedColorArray(0.15294118, 0.1882353, 0.22745098, 1, 0.45882353, 0.50980395, 0.5411765, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_hx32f"]
+frequency = 0.08
+
+[resource]
+noise = SubResource("FastNoiseLite_hx32f")
+color_ramp = SubResource("Gradient_snyns")
+seamless = true
