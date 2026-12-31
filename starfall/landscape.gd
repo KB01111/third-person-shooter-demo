@@ -209,6 +209,9 @@ func near_spawn(pos: Vector3) -> bool:
 
 
 func tree(p: Vector3, s: float) -> void:
+	for j in 4:
+		var root := Basis(Vector3.UP, j*PI/2+s)
+		part("stem", p+root.x*0.38*s, Vector3(0.81,0.24,0.21)*s, "693855", root*Basis(Vector3.BACK,-0.35))
 	var trunk := Vector3(0.42, 2.3, 0.22)*s
 	part("stem",p+trunk*0.43,Vector3(0.38,1.45,0.38)*s,"693855",Basis(Vector3.BACK,-0.18))
 	for branch in 3:
@@ -232,6 +235,9 @@ func rock(p: Vector3, s: float) -> void:
 	for j in 3:
 		part("stone",p+Vector3.UP*j*0.8*s,Vector3(1.5-j*0.22,0.72,1.35-j*0.18)*s,
 				["543753","98515d",theme[3]][j],rot)
+	for i in 3:
+		var face := rot * Basis(Vector3.UP, i*0.52)
+		part("spire",p+(face.z*1.04+Vector3.UP*0.74)*s,Vector3(0.23,0.85-i*0.16,0.23)*s,theme[6],face*Basis(Vector3.RIGHT,0.4))
 	solid(p+Vector3.UP*0.7*s,s,2.4*s)
 
 
@@ -281,12 +287,23 @@ func part(kind: String, p: Vector3, size: Vector3, tint: String, rot := Basis.ID
 		material.albedo_color = Color(tint)
 		material.roughness = 0.75
 		mesh.material = material
-		if kind in ["tower","glass","neon"]:
+		if kind in ["block", "lamp", "window"]:
+			var box := BoxMesh.new()
+			box.size = Vector3.ONE * 2
+			material.roughness = 0.44 if kind == "block" else 0.19
+			material.metallic = 0.22
+			if kind == "lamp":
+				material.emission_enabled = true
+				material.emission = Color(tint)
+				material.emission_energy_multiplier = 1.35
+			box.material = material
+			meshes[key] = box
+		elif kind in ["tower","glass","neon","spire"]:
 			var cylinder := CylinderMesh.new()
-			cylinder.top_radius = 1
+			cylinder.top_radius = 0.08 if kind == "spire" else 1
 			cylinder.bottom_radius = 1
 			cylinder.height = 2
-			cylinder.radial_segments = 16
+			cylinder.radial_segments = 24
 			material.metallic = 0.36
 			material.roughness = 0.27
 			if kind == "neon":
@@ -334,40 +351,7 @@ func build_district(key: Vector2i) -> void:
 		return
 	var plaza := Vector3(center_xz.x,0,center_xz.y)
 	var accent: String = theme[6]
-	for i in 4:
-		var axis := Vector3.RIGHT.rotated(Vector3.UP, i*PI/2)
-		for j in 8:
-			var stripe := plaza + axis*(5+j*2.5) + axis.cross(Vector3.UP)*4.4
-			part("neon",stripe,Vector3(0.11,0.055,0.11),accent)
-	for x in [-16,-8,8,16]:
-		for z in [-16,-8,8,16]:
-			if rng.randf() < 0.12:
-				continue
-			var p := plaza + Vector3(x,0,z)
-			var radius := rng.randf_range(2.35,3.45)
-			var floors := rng.randi_range(3,8) if absi(x)==16 else rng.randi_range(2,4)
-			var h := floors*2.6
-			var paint: String = ["fff0ce","df6148","fbac31","eae6ff"][rng.randi_range(0,3)]
-			solid(p+Vector3.UP*h/2,radius,h+0.7)
-			part("glass",p+Vector3.UP*h/2,Vector3(radius*0.94,h/2,radius*0.94),"203459")
-			for k in floors:
-				var level := p+Vector3.UP*(k*2.6+0.65)
-				part("tower",level,Vector3(radius,0.68,radius),paint)
-				part("neon",level+Vector3.UP*0.69,Vector3(radius,0.06,radius),accent)
-			part("tower",p+Vector3.UP*h,Vector3(radius,0.32,radius),paint)
-			part("bud",p+Vector3.UP*h,Vector3(radius*0.84,0.95,radius*0.84),"377b9a")
-			for j in 3:
-				var rail := Vector3.RIGHT.rotated(Vector3.UP,j*TAU/3)*radius*0.94
-				part("tower",p+rail+Vector3.UP*h/2,Vector3(0.2,h/2,0.2),paint)
-			if floors >= 5:
-				part("tower",p+Vector3.UP*(h+1.6),Vector3(0.12,1.6,0.12),"203459")
-				part("neon",p+Vector3.UP*(h+3.2),Vector3.ONE*0.22,"ff6234")
-			for j in 12:
-				var face := Basis(Vector3.UP,TAU*j/12)
-				var pane := p+face.z*radius*0.94
-				for k in floors:
-					if rng.randf() < 0.46:
-						part("neon",pane+Vector3.UP*(k*2.6+1.95),Vector3(0.24,0.23,0.08),"ffe5a3",face)
+	preload("res://starfall/district.gd").new().build(self, plaza, posmod(noise.seed, 3))
 	var star := Node3D.new()
 	star.name = "Beacon"
 	star.position = plaza + Vector3.UP*2.5
@@ -377,6 +361,22 @@ func build_district(key: Vector2i) -> void:
 	gold.emission_enabled = true
 	gold.emission = Color("ff9f05")
 	gold.emission_energy_multiplier = 2
+	var lens := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.46
+	sphere.height = 0.92
+	lens.mesh = sphere
+	lens.material_override = gold
+	star.add_child(lens)
+	for j in 2:
+		var halo := MeshInstance3D.new()
+		var orbit := TorusMesh.new()
+		orbit.inner_radius = 1.31
+		orbit.outer_radius = 1.35
+		halo.mesh = orbit
+		halo.material_override = gold
+		halo.rotation.x = 0.45 if j else -0.45
+		star.add_child(halo)
 	for i in 6:
 		var point := MeshInstance3D.new()
 		var crystal := CylinderMesh.new()

@@ -29,4 +29,9 @@ func run() -> void:
 	Input.action_release("shoot")
 	print("Rifle test ",bot.health," guards ",game.guards)
 	var killed: bool = bot.dead and game.guards == 4
+	game.queue_free()
+	# The audio mixer drains playback on wall time, even under --fixed-fps.
+	var until := Time.get_ticks_msec()+180
+	while Time.get_ticks_msec() < until:
+		await process_frame
 	quit(0 if damaged and killed else 1)

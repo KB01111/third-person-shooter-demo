@@ -27,6 +27,12 @@ func _ready() -> void:
 		var fin := loft([[0.2,0.09,0.12,0.1,3.15],[1.4,0.38,0.34,0.32,4.05],
 				[2.4,0.15,0.66,0.82,4.45],[2.65,0.06,0.07,1.54,4.6]],PAINT)
 		fin.scale.x = side
+		var stripe := loft([[0.37,0.08,0.04,0.19,2.99],[1.7,0.25,0.065,0.31,3.55],
+				[2.32,0.11,0.046,0.35,4.02]],PAINT)
+		stripe.scale.x = side
+		for j in 3:
+			oval(Vector3(side*(1.04+0.22*j),0.19,1.41),Vector3(0.071,0.045,0.37),METAL)
+		oval(Vector3(side*0.54,0.12,1.89),Vector3(0.18,0.063,0.12),LIGHT)
 		var x: float = side * 2.18
 		oval(Vector3(x,0.18,0.57),Vector3(0.59,0.64,1.94),PAINT)
 		for spec in [[-1.03,0.39,0.24,METAL],[-1.17,0.31,0.09,LIGHT],
@@ -87,6 +93,8 @@ func piece(mesh: Mesh, p: Vector3, tint: String) -> MeshInstance3D:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(tint)
 		mat.metallic = 0.48 if tint in [METAL, GLASS] else 0.16
+		mat.clearcoat_enabled = tint in [PAINT, GLASS, SHELL]
+		mat.clearcoat = 0.6
 		mat.roughness = 0.13 if tint == GLASS else 0.33
 		if tint == LIGHT:
 			mat.emission_enabled = true

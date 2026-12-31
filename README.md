@@ -2,6 +2,12 @@
 
 A third-person sci-fi expedition for Godot 4.8. Launch the project and select **Start Expedition**. Arena and Play Online retain the original shooter map.
 
+![Lagoon market street with service robots and the city beacon](screenshots/starfall-lagoon.png)
+
+| Ember terraces | Orchid spires |
+| --- | --- |
+| ![Ember from the air](screenshots/starfall-ember.png) | ![Orchid from the air](screenshots/starfall-orchid.png) |
+
 ## Relight the star lanes
 
 Restore one city beacon in each of Lagoon, Ember and Orchid. Each biome has its own climate and patrol. Look for the crowned Warden on Orchid. Each restored beacon increases your rifle speed and Pip's pulse damage.
@@ -17,12 +23,15 @@ Restore one city beacon in each of Lagoon, Ember and Orchid. Each biome has its 
 After the editor imports the assets, run these checks from the project root.
 
 ```sh
+godot --headless --fixed-fps 60 --script starfall/district_test.gd
 godot --headless --fixed-fps 60 --script starfall/campaign_test.gd -- --seed=42000
 godot --headless --fixed-fps 60 --script starfall/combat_test.gd -- --seed=42000
 godot --headless --fixed-fps 60 --script starfall/smoke.gd -- --seed=42000
 godot --headless --fixed-fps 60 --script starfall/grip_test.gd -- --seed=42000
 godot --headless --fixed-fps 60 --script starfall/stream_test.gd -- --seed=42000
 ```
+
+The district check follows 16 pedestrian routes per city across all three biomes and verifies that the population and collision layout survive streaming. Porters, surveyors and gardeners are ambient characters. The market stalls and storefronts are scenery.
 
 The campaign check stages close combat and advances pulse cooldowns, then drives flight, landing, walking, orbital arrival, victory, continued exploration and checkpoint loading. The shooting-range check uses the enemy AI and rifle. Run `godot --script starfall/view.gd -- --seed=42000` with a display for snapshots in the Godot user data directory.
 

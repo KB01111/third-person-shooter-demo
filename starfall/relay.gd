@@ -28,6 +28,9 @@ func build(shared: Dictionary) -> void:
 		for spec in [[1.14,1.6,0.18,NAVY],[1.02,0.22,1.04,ARC],[1,0.64,1.43,RED],
 				[0.83,0.26,1.83,IVORY],[0.58,3.6,3.7,NAVY],[0.66,0.27,4.72,GOLD]]:
 			cylinder(self,spec[0],spec[1],foot+Vector3.UP*spec[2],spec[3],10)
+		for j in 4:
+			var rib := Basis(Vector3.UP,j*PI/2)
+			panel(self,foot+rib*Vector3(0,3.36,0.58),Vector3(0.12,2.48,0.07),rib,ARC)
 		var brace := Basis(Vector3.BACK,-side*0.25)
 		panel(self,foot+Vector3(0,4.25,0),Vector3(0.96,4.4,1.42),brace,IVORY)
 		for sign_z in [-1,1]:
@@ -40,6 +43,9 @@ func build(shared: Dictionary) -> void:
 	for i in 24:
 		var radial := Basis(Vector3.BACK,i*TAU/24)
 		panel(rotor,radial.y*5.75,Vector3(1.12,0.63,0.75),radial,RED if i%3 else IVORY)
+		if i%4 == 0:
+			panel(rotor,radial.y*6.29,Vector3(0.55,0.56,0.49),radial,GOLD)
+			panel(rotor,radial.y*6.61,Vector3(0.28,0.14,0.32),radial,ARC)
 		for side in [-1,1]:
 			panel(rotor,radial.y*5.75+Vector3.BACK*0.39*side,Vector3(0.63,0.17,0.04),radial,ARC)
 	for spec in [[0.42,0.9,0.0,ARC],[0.54,0.18,0.47,GOLD],[0.54,0.18,-0.47,GOLD],

@@ -2,6 +2,7 @@ extends Node3D
 
 signal quit
 
+const Equipment := preload("res://starfall/equipment.gd")
 const Landscape := preload("res://starfall/landscape.gd")
 const Skiff := preload("res://starfall/skiff.gd")
 const Pilot := preload("res://player/player.tscn")
@@ -119,6 +120,7 @@ func generate() -> void:
 	player.struck.connect(take_hit)
 	player.position = Vector3(0,0.25,0)
 	world.add_child(player)
+	Equipment.pilot(player)
 	player.fire_cooldown.wait_time = 0.26 - 0.04*mini(restored.size(),3)
 	patrol = Node3D.new()
 	world.add_child(patrol)
@@ -142,6 +144,7 @@ func generate() -> void:
 			crown.position.y = 3.3
 			crown.material_override = pip.materials[pip.LIGHT]
 			robot.add_child(crown)
+		Equipment.sentry(robot,robot.name == "Warden")
 		robot.exploded.connect(salvage.bind(i,robot), CONNECT_ONE_SHOT)
 		patrol.add_child(robot,true)
 	set_flight(false)
@@ -432,6 +435,9 @@ func salvage(index: int, robot: Node3D) -> void:
 		bit.material_override = pip.materials["ffb129"]
 		world.add_child(bit)
 		bit.position = robot.position+Vector3.UP
+		bit.rotation = Vector3(PI/2,i*TAU/8,0)
+		Equipment.fitting(bit,Vector3.ZERO,Vector3(0.06,0.13,0.06),pip.LIGHT)
+		bit.create_tween().tween_property(bit,"rotation:x",PI*2.5,0.62)
 		var tween := bit.create_tween()
 		tween.tween_property(bit,"position",bit.position+Vector3(sin(i*2.4),randf()*2,cos(i*2.4)),0.23)
 		tween.tween_property(bit,"position",player.position+Vector3.UP,0.4+0.03*i)
@@ -451,6 +457,11 @@ func shockwave() -> void:
 	ring.material_override = pip.materials[pip.LIGHT]
 	ring.position = player.position + Vector3.UP
 	world.add_child(ring)
+	for i in 24:
+		var angle := i*TAU/24
+		var tick := Equipment.fitting(ring,Vector3(sin(angle),0,cos(angle))*0.89,
+				Vector3(0.028,0.14,0.085),pip.LIGHT)
+		tick.rotation.y = angle
 	var tween := ring.create_tween()
 	tween.tween_property(ring,"scale",Vector3(14,1,14),0.28)
 	tween.tween_callback(ring.queue_free)

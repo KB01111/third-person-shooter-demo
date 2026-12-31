@@ -32,6 +32,23 @@ func run() -> void:
 	scene.ship.position = Vector3(0,11,34)
 	scene.ship.rotation.y = PI
 	await snap("city")
+	scene.hud.get_parent().hide()
+	var camera := Camera3D.new()
+	scene.add_child(camera)
+	for i in 3:
+		scene.world_seed = scene.first+i
+		scene.generate()
+		scene.set_flight(true)
+		scene.ship.position = Vector3(0,12,32)
+		camera.make_current()
+		camera.position = Vector3(-2.0,1.48,46)
+		camera.look_at(Vector3(0,2.9,63))
+		await snap("street%d" % i)
+		camera.position = Vector3(-16,32,19)
+		camera.look_at(Vector3(0,9,64))
+		await snap("skyline%d" % i)
+	camera.queue_free()
+	scene.hud.get_parent().show()
 	scene.enter_orbit()
 	await snap("space")
 	scene.quit.emit()
